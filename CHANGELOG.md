@@ -55,6 +55,7 @@ Work tracked as GitHub issues, newest first.
 
 #### Fixed
 
+- **`writeConfig` refuses configs `loadConfig` would refuse.** It now runs the merged config through `validated()` before writing and returns the validated config, so a patch such as `{ seats: {} }` throws instead of publishing a `soma.json` that every later `loadConfig()` rejects.
 - **`soma` runs when it is started through a symlink.** `npm install -g
   github:techfreakworm/claude-soma-lite` installs, and puts `soma` on `PATH` as a symlink to
   `bin/soma.mjs`. The entry guard compared `import.meta.url` with `process.argv[1]` as spelled, the
