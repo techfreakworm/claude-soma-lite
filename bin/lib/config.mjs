@@ -415,19 +415,22 @@ export const loadConfig = () => validated(dropLegacyKeys(deepMerge(DEFAULTS, rea
  * - Patch values are JSON data: objects, arrays, strings, numbers, booleans, null. An
  *   object carrying its own `toJSON` (a `Date`, say) is copied structurally, not by that
  *   method, so pass the string you want on disk.
- * - Concurrent writers are last-write-wins, not serialized. That is fine while the
- *   writers are `soma init` and the canary's version stamp — rare, and tmp+rename means
- *   a loser loses its own update, never the file. A hot config writer would need this
- *   wrapped in `fleet.withFleetLock`, the way `lease.mjs` does.
+ * - Concurrent writers are last-write-wins, not serialized. That is fine while writes
+ *   are rare — tests and one-off tooling seed a config; tmp+rename means a loser loses
+ *   its own update, never the file. A hot config writer would need this wrapped in
+ *   `fleet.withFleetLock`, the way `lease.mjs` does.
  *
  * A non-object patch is refused rather than coerced: `Object.keys(5)` is `[]`, so an
- * unguarded merge would report success having written nothing.
+ * unguarded merge would report success having written nothing. The merged config is
+ * passed through `validated()` before writing, so this cannot publish a file every
+ * later `loadConfig()` would refuse, and it returns the validated config.
  */
 export function writeConfig(patch) {
   if (patch !== undefined && patch !== null && !isMergeable(patch)) {
     throw new TypeError(`writeConfig: patch must be an object, got ${Array.isArray(patch) ? 'array' : typeof patch}`);
   }
   const overlay = deepMerge(readOverlay(), patch);
+  const merged = validated(dropLegacyKeys(deepMerge(DEFAULTS, overlay)));
   const body = JSON.stringify(overlay, null, 2) + '\n';
   const fp = configPath();
   const tmp = `${fp}.${process.pid}.tmp`;
@@ -443,5 +446,5 @@ export function writeConfig(patch) {
     writeFileSync(tmp, body);
   }
   renameSync(tmp, fp);
-  return dropLegacyKeys(deepMerge(DEFAULTS, overlay));
+  return merged;
 }

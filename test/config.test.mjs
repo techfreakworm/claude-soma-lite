@@ -395,6 +395,21 @@ test('writeConfig publishes atomically and recreates a wiped state root', async 
   assert.deepEqual(JSON.parse(readFileSync(p('soma.json'), 'utf8')), { stagger_s: 7 });
 });
 
+test('writeConfig validates the merged config before writing', async (t) => {
+  const { c, p } = await fresh(t, 'validated');
+  seed(p, { max_leads: 3 });
+
+  for (const patch of [{ seats: {} }, { max_leads: 'ten' }, { max_leads: -1 }]) {
+    assert.throws(() => c.writeConfig(patch), /soma\.json/, `${JSON.stringify(patch)} must be refused`);
+    assert.deepEqual(JSON.parse(readFileSync(p('soma.json'), 'utf8')), { max_leads: 3 }, 'a refused patch must not touch the file');
+  }
+
+  const returned = c.writeConfig({ seats: [{ config_dir: '~/.claude', label: 'one' }], max_leads: '4' });
+  assert.equal(returned.max_leads, 4);
+  assert.deepEqual(returned.seats, c.loadConfig().seats);
+  assert.equal(c.loadConfig().max_leads, 4);
+});
+
 test('writeConfig rejects a patch that is not an object; a missing patch is a no-op write', async (t) => {
   const { c, p } = await fresh(t, 'badpatch');
   for (const patch of [5, 'max_leads=4', true, ['max_leads', 4]]) {
