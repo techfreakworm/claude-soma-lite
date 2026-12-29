@@ -2096,6 +2096,16 @@ test('up never runs doctor on a soma.json that loadConfig refuses: exit 2, as be
   assert.equal(doctors, 0, 'billed doctor probes ran for a config soma refuses for free');
 });
 
+test('USAGE names the retryable states and the commands that check --as', () => {
+  assert.match(USAGE, /^ {2}retry <lead>.*failed or skipped/m);
+  const rule = USAGE.split('\n').find((line) => line.includes('--as <session_id>'));
+  assert.ok(rule);
+  assert.doesNotMatch(rule, /\b(?:enqueue|up|down)\b/);
+  for (const verb of ['send', 'kill', 'resume', 'retry', 'clear-trip', 'thaw']) {
+    assert.ok(rule.includes(verb), `the --as line must name ${verb}`);
+  }
+});
+
 test('the up line of USAGE names --ignore-doctor', () => {
   // Every doctor refusal names the flag, so --help has to offer it where the operator looks for
   // what `up` takes. The first line opening with `up` is the command table's.
@@ -3395,6 +3405,8 @@ test('--canary is named in the gap list, not only in the flag list', async (t) =
   const gaps = USAGE.slice(USAGE.indexOf('NOT IMPLEMENTED IN THIS BUILD'));
   assert.match(gaps, /--canary/);
   assert.match(gaps, /EVALUATION only/);
+  assert.match(gaps, /canary: ERROR/);
+  assert.match(gaps, /exits? 3\b/);
   // And the golden path an operator should use instead is named where they are already looking.
   assert.match(gaps, /WITHOUT --canary/);
 
