@@ -276,16 +276,17 @@ export const USAGE = `usage: soma <command> [args]
   send <lead> "<message>" [--force]   type a message into a lead's composer and submit it (refused while the pane shows a dialog, a shell or nothing readable)
   kill <lead> ["<reason>"]    kill a lead's session and mark its row failed
   resume <lead> [--force]     restart a dead lead from its recorded claude session
-  retry <lead>                put a finished row back on the queue
+  retry <lead>                put a failed or skipped row back on the queue
   clear-trip <lead>           clear a lead's budget trip by granting one more allowance of its budget class
   enqueue --file <tasks.json> add tasks from a JSON array
   digest [--lines N]          the fleet's recent events, oldest first, consuming nothing
   watch [--interval N] [--all]   one stdout line per fleet event that needs the orchestrator (for Claude Code's Monitor tool); reads the orch cursor, consumes nothing
   thaw                        lift an org spend-cap freeze: clear state/backpressure.json (refuses a live rate-limit storm)
 
-Mutating commands take --as <session_id>: soma then re-checks the orchestrator lease and
-stamps its heartbeat, so driving the fleet from a shell does not lose the lease to staleness.
-Without --as they act as the operator and say so. There is no "inbox" subcommand.
+Only send, kill, resume, retry, clear-trip and thaw accept --as <session_id>.
+With --as, they check the orchestrator lease and stamp its heartbeat before acting.
+Without --as, they announce that they are acting as the operator before proceeding.
+There is no "inbox" subcommand.
 
 NOT IMPLEMENTED IN THIS BUILD (v1.x) — named because the ROADMAP, the design doc and
 skills/soma-promote/SKILL.md all mention them, so typing one must not read as a typo:
@@ -295,8 +296,8 @@ skills/soma-promote/SKILL.md all mention them, so typing one must not read as a 
   gc                          no worktree/branch/log sweep yet
   up --canary                 the FLAG is answered, but it can never pass here: canary.mjs ships
                               the EVALUATION only and records its live driver as a v1.x gap, so
-                              runCanary reports "unproven" and up refuses. The golden path on
-                              this build is init -> doctor -> up, WITHOUT --canary.
+                              the check prints "canary: ERROR" to stderr and up exits 3.
+                              Use init -> doctor -> up, WITHOUT --canary.
 
 !! \`soma release <lead>\` IS NOT \`soma_release\`. The MCP tool \`soma_release\` hands the
    ORCHESTRATOR LEASE back to the fleet. This CLI verb un-holds ONE LEAD, and is unimplemented.

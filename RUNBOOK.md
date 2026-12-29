@@ -653,8 +653,8 @@ Monitor({ command: "SOMA_HOME=<root> SOMA_TMUX_SOCKET=<socket> <node> <soma>/bin
 **Keep the lease warm.** It reads **stale after 10 minutes** without a heartbeat, and a stale lease
 is adoptable by the next session *without* `force` — so a live-but-idle orchestrator loses the fleet
 silently. Every orchestrator tool call stamps the heartbeat; open each turn with `soma_inbox` or
-`soma_status`. From a shell, every mutating `soma` subcommand you run with `--as <session_id>`
-stamps it too.
+`soma_status`. From a shell, the six commands that accept `--as` (§7) stamp the heartbeat
+before acting on behalf of the lease holder.
 
 There is **no CLI lease handback in v1.** `soma_release` (MCP) hands the lease back;
 `soma release <lead>` (CLI) is a different, unimplemented verb that un-holds one lead. Confusing
@@ -846,9 +846,11 @@ Confirmed against the `switch` in `bin/soma.mjs`. Nothing below is aspirational.
 | `soma thaw` | clear an org spend-cap freeze (`state/backpressure.json`) and print the record cleared; **refuses a live storm and an unreadable record, exit 3** — see §9 |
 | `soma hold` / `release` / `gc` | **refuse with a reason, exit 3** — see §9 |
 
-`--as <session_id>` on any mutating subcommand re-checks the orchestrator lease and **stamps its
-heartbeat**. Without it, soma says `acting as operator (no --as, so the orchestrator lease was not
-consulted)` and proceeds. There is no `inbox` subcommand.
+Only `send`, `kill`, `resume`, `retry`, `clear-trip` and `thaw` accept `--as <session_id>`.
+With this flag, soma checks the orchestrator lease and **stamps its heartbeat** before acting.
+Without it, soma prints `acting as operator (no --as, so the orchestrator lease was not
+consulted)` before proceeding. An early return, such as `thaw` finding nothing to clear, can
+skip the heartbeat or the operator message. There is no `inbox` subcommand.
 
 > **`retry` works, despite the ROADMAP.** `docs/ROADMAP.md` lists `soma retry` under "Softer CLI
 > subcommand bodies … their bodies are v1.x". The shipped arm has a real body: it refuses anything
