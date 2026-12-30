@@ -680,6 +680,10 @@ with what you sent. These are the checks `soma_enqueue` applies, made by the sam
   in the file.
 - `reserved-id`: the id is `orch`, the orchestrator's own event stream.
 - `brief-too-long`: the `brief` is over 16,384 characters.
+- `title-too-long`: `title` is over 200 characters.
+- `base-branch-too-long`: `base_branch` is over 200 characters.
+- `verify-hint-too-long`: `verify_hint` is over 200 characters.
+- `budget-class-too-long`: `budget_class` is over 200 characters.
 - `unknown-repo`: `repo` is not a name under `soma.json`'s `repos`. Not checked while `repos` is
   empty.
 - `unknown-budget-class`: `budget_class` is not a class `soma.json`'s `budgets` defines.

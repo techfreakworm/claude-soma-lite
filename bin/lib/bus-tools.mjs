@@ -152,6 +152,9 @@ const MAX_ENQUEUE = 200;
 const MAX_BRIEF = 16_384;
 const MAX_ECHO = 64;
 const MAX_TITLE = 200;
+const MAX_BASE_BRANCH = 200;
+const MAX_VERIFY_HINT = 200;
+const MAX_BUDGET_CLASS = 200;
 const MAX_URL = 512;
 const MAX_PANES = 8;
 
@@ -829,12 +832,12 @@ export function leadTools(ctx) {
       return { ok: false, error: `no task row for lead ${id}; ask the orchestrator to re-enqueue it` };
     }
     return {
-      task_id: task.id,
-      brief: task.brief ?? null,
-      repo: task.repo ?? null,
-      base_branch: task.base_branch ?? null,
-      source_ref: task.source?.ref ?? null,
-      verify_hint: task.verify_hint ?? null,
+      task_id: cut(task.id, MAX_ECHO),
+      brief: cut(task.brief, MAX_BRIEF),
+      repo: cut(task.repo, MAX_ECHO),
+      base_branch: cut(task.base_branch, MAX_BASE_BRANCH),
+      source_ref: cut(task.source?.ref, MAX_TITLE),
+      verify_hint: cut(task.verify_hint, MAX_VERIFY_HINT),
     };
   });
 
@@ -896,7 +899,8 @@ const knownBudgetClasses = (budgets) => {
  * `cfg` is soma.json as read, or null when it could not be read. Its `repos` and `budgets` are what
  * a repo and a class are judged against, and when either is missing that check validates nothing;
  * the other three need no config. The first failure wins, in this order, and the reasons are the
- * reply's: `not-an-object`, `reserved-id`, `brief-too-long`, `unknown-repo`,
+ * reply's: `not-an-object`, `reserved-id`, `brief-too-long`, `title-too-long`,
+ * `base-branch-too-long`, `verify-hint-too-long`, `budget-class-too-long`, `unknown-repo`,
  * `unknown-budget-class`. A refused row's id is cut to `MAX_ECHO`: it came from the caller and is
  * about to be quoted back. `known_repos` and `known_budget_classes` are the hint that goes with a
  * refusal of that kind (soma.json's names, the first 50), and null when no row was refused for it.
@@ -924,6 +928,22 @@ export function intake(tasks, cfg) {
     }
     if (typeof task.brief === 'string' && task.brief.length > MAX_BRIEF) {
       rejected.push({ id, reason: 'brief-too-long' });
+      continue;
+    }
+    if (typeof task.title === 'string' && task.title.length > MAX_TITLE) {
+      rejected.push({ id, reason: 'title-too-long' });
+      continue;
+    }
+    if (typeof task.base_branch === 'string' && task.base_branch.length > MAX_BASE_BRANCH) {
+      rejected.push({ id, reason: 'base-branch-too-long' });
+      continue;
+    }
+    if (typeof task.verify_hint === 'string' && task.verify_hint.length > MAX_VERIFY_HINT) {
+      rejected.push({ id, reason: 'verify-hint-too-long' });
+      continue;
+    }
+    if (typeof task.budget_class === 'string' && task.budget_class.length > MAX_BUDGET_CLASS) {
+      rejected.push({ id, reason: 'budget-class-too-long' });
       continue;
     }
     if (known && !known.has(task.repo)) {

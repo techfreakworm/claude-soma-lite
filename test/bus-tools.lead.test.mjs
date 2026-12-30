@@ -850,6 +850,21 @@ test('soma_task fills the fields a task row happens not to carry', async () => {
   assert.deepEqual(r, { task_id: 'cr-1', brief: 'b', repo: null, base_branch: null, source_ref: null, verify_hint: null });
 });
 
+test('soma_task cuts every returned field to its bound', async () => {
+  const bt = await load();
+  const row = {
+    id: 'cr-1', brief: 'b'.repeat(20_000), repo: 'r'.repeat(100), base_branch: 'd'.repeat(500),
+    source: { ref: 's'.repeat(500) }, verify_hint: 'v'.repeat(500),
+  };
+  const r = await bt.leadTools(lead({ taskFor: () => row })).get('soma_task')({});
+  assert.equal(r.task_id, 'cr-1');
+  assert.equal(r.brief.length, 16_384);
+  assert.equal(r.repo.length, 64);
+  assert.equal(r.base_branch.length, 200);
+  assert.equal(r.source_ref.length, 200);
+  assert.equal(r.verify_hint.length, 200);
+});
+
 test('soma_task says so when there is no row, instead of answering in nulls', async () => {
   const bt = await load();
   for (const row of [{}, null, undefined, { id: '' }, { brief: 'orphan' }]) {

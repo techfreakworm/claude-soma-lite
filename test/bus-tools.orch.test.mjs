@@ -1029,6 +1029,32 @@ test('an unbounded brief is refused rather than written into the checkpoint', as
   assert.equal(c.s.fleet.tasks.length, 0);
 });
 
+test('every other free-form task field has a length cap at intake', async () => {
+  const bt = await load();
+  const c = orch();
+  const cases = [
+    ['title', 'title-too-long', 200],
+    ['base_branch', 'base-branch-too-long', 200],
+    ['verify_hint', 'verify-hint-too-long', 200],
+    ['budget_class', 'budget-class-too-long', 200],
+  ];
+  for (const [field, reason, cap] of cases) {
+    const r = await bt.orchTools(c).get('soma_enqueue')({
+      tasks: [{ id: 'cr-1', [field]: 'x'.repeat(cap + 1) }],
+    });
+    assert.deepEqual(r.queued, [], field);
+    assert.deepEqual(r.skipped, [{ id: 'cr-1', reason }], field);
+    assert.equal(c.s.fleet.tasks.length, 0, field);
+  }
+  // Values at the cap are still accepted.
+  const cfg = { repos: { r: {} }, budgets: { standard: {} } };
+  const atCap = {
+    id: 'cr-1', repo: 'r', title: 't'.repeat(200), base_branch: 'b'.repeat(200),
+    verify_hint: 'v'.repeat(200), budget_class: 'standard',
+  };
+  assert.deepEqual(bt.intake([atCap], cfg).accepted, [atCap]);
+});
+
 test('no rejected row can echo an unbounded id back into the model context', async () => {
   const bt = await load();
   const c = orch({ deps: { enqueue: () => ({ queued: [], skipped: [{ id: 'z'.repeat(50_000), reason: 'invalid-id' }] }) } });

@@ -644,7 +644,7 @@ const SPECS = {
   soma_enqueue: {
     description:
       'Add tasks to the queue. Each row needs an id and a brief you authored — the brief is the assignment a lead will work from, so write it, do not paste the ticket. '
-      + 'Rows are validated per task and the reply lists what was `skipped` and why (duplicate, invalid-id, reserved-id, unknown-repo, unknown-budget-class, brief-too-long); a batch that is too large is refused whole.',
+      + 'Rows are validated per task and the reply lists what was `skipped` and why (duplicate, invalid-id, reserved-id, unknown-repo, unknown-budget-class, brief-too-long, title-too-long, base-branch-too-long, verify-hint-too-long, budget-class-too-long); a batch that is too large is refused whole.',
     inputSchema: obj({
       tasks: {
         type: 'array',
