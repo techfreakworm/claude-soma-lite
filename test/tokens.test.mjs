@@ -461,11 +461,27 @@ test('a fully-known usage row reports no unknown fields', async (t) => {
   usage.cache_creation = { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 0 };
   usage.server_tool_use = { web_search_requests: 0, web_fetch_requests: 0 };
   usage.service_tier = null; usage.inference_geo = null; usage.iterations = null; usage.speed = null;
+  usage.output_tokens_details = { thinking_tokens: 0 };
   usage.fallback_credit = null;
   seed(root, 'p', 'uuid-26', asst('claude-fable-5', usage));
   process.env.CLAUDE_CONFIG_DIR = root;
   const { readUsage } = await load('allknown');
   assert.deepEqual(readUsage('uuid-26').unknown_usage_fields, []);
+});
+
+test('a non-null fallback_credit is reported instead of silently ignored', async (t) => {
+  holdConfigDir(t);
+  const root = scratch(t, 'fallback-credit-');
+  seed(root, 'p', 'uuid-27', asst('claude-fable-5', {
+    input_tokens: 1,
+    output_tokens: 1,
+    fallback_credit: { amount: 1 },
+  }));
+  process.env.CLAUDE_CONFIG_DIR = root;
+  const { readUsage } = await load('fallback-credit');
+  const u = readUsage('uuid-27');
+  assert.deepEqual(u.unknown_usage_fields, ['fallback_credit']);
+  assert.equal(u.est_tokens, 2, 'a reported field is never guessed into est_tokens');
 });
 
 test('the operator\'s live transcripts carry no usage field this module does not know', async (t) => {

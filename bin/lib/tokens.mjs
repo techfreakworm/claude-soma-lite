@@ -422,6 +422,9 @@ function foldLine(text, acc) {
 
   // The guard. A key nobody has classified is reported, never guessed at — see the header.
   for (const key of Object.keys(usage)) if (!KNOWN_USAGE_FIELDS.has(key)) acc.unknown.add(key);
+  // `fallback_credit` is classified as ignored only because every observed value is null.
+  // Surface a non-null value through the same channel so it is measured before being trusted.
+  if (usage.fallback_credit != null) acc.unknown.add('fallback_credit');
 }
 
 /**
